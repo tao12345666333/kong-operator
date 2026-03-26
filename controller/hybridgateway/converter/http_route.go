@@ -247,8 +247,10 @@ func (c *httpRouteConverter) UpdateRootObjectStatus(ctx context.Context, logger 
 		if err != nil {
 			return false, stop, fmt.Errorf("failed to build accepted condition for parentRef %s: %w", pRef.Name, err)
 		}
-		// If the Accepted or ResolvedRefs condition is False, we should stop further processing.
-		if acceptedCondition.Status == metav1.ConditionFalse || resolvedRefsCond.Status == metav1.ConditionFalse {
+		// Unresolved backend references should still translate and be applied so the
+		// data plane returns a Gateway API-compliant 500 instead of falling through to 404.
+		// Only an unaccepted route must halt state enforcement.
+		if acceptedCondition.Status == metav1.ConditionFalse {
 			stop = true
 		}
 

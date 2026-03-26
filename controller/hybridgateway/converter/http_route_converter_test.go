@@ -689,7 +689,7 @@ func TestHTTPRouteConverter_UpdateRootObjectStatus(t *testing.T) {
 			},
 		},
 		{
-			name: "resolved refs false sets stop",
+			name: "resolved refs false does not set stop",
 			setup: func() (*httpRouteConverter, *gwtypes.HTTPRoute) {
 				route := newHTTPRouteForTranslation([]string{"api.example.com"}, []gwtypes.HTTPBackendRef{
 					newBackendRef("backend"),
@@ -700,11 +700,30 @@ func TestHTTPRouteConverter_UpdateRootObjectStatus(t *testing.T) {
 				return newHTTPRouteConverter(route, fakeClient, false, "").(*httpRouteConverter), route
 			},
 			wantUpdated: true,
-			wantStop:    true,
 			assertFn: func(t *testing.T, route *gwtypes.HTTPRoute) {
 				require.Len(t, route.Status.Parents, 1)
 				conditions := route.Status.Parents[0].Conditions
 				assertConditionStatus(t, conditions, string(gwtypes.RouteConditionResolvedRefs), metav1.ConditionFalse)
+			},
+		},
+		{
+			name: "accepted false sets stop",
+			setup: func() (*httpRouteConverter, *gwtypes.HTTPRoute) {
+				route := newHTTPRouteForTranslation([]string{"api.example.com"}, []gwtypes.HTTPBackendRef{
+					newBackendRef(""),
+				}, nil)
+				gateway := newGatewayWithListenerHostnames("other.example.com")
+				gateway.UID = types.UID("gateway-uid")
+				objects := baseObjects(gateway, route)
+				fakeClient := fake.NewClientBuilder().WithScheme(scheme.Get()).WithStatusSubresource(route).WithObjects(objects...).Build()
+				return newHTTPRouteConverter(route, fakeClient, false, "").(*httpRouteConverter), route
+			},
+			wantUpdated: true,
+			wantStop:    true,
+			assertFn: func(t *testing.T, route *gwtypes.HTTPRoute) {
+				require.Len(t, route.Status.Parents, 1)
+				conditions := route.Status.Parents[0].Conditions
+				assertConditionStatus(t, conditions, string(gwtypes.RouteConditionAccepted), metav1.ConditionFalse)
 			},
 		},
 		{

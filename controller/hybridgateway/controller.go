@@ -227,8 +227,8 @@ func (r *HybridGatewayReconciler[t, tPtr]) Reconcile(ctx context.Context, req ct
 			log.Trace(logger, "Root object status updated")
 		}
 		if stop {
-			// Accepted or ResolvedRefs is False; do not proceed with applying resources.
-			log.Debug(logger, "Halting reconciliation after status update (invalid or unresolved references)")
+			// A route rejected by the Gateway must not proceed to state enforcement.
+			log.Debug(logger, "Halting reconciliation after status update (route not accepted)")
 			return ctrl.Result{}, nil
 		}
 	}
